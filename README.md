@@ -1,0 +1,34 @@
+# Monkeypad 
+
+A custom 9-Key Underglow Macropad with a built in oled screen.
+
+## Pictures
+
+### 1. 3D Render of the case for the macropad, designed in openSCAD
+![3D Case Render](screenshots/case.png)
+
+### 2. Screenshot of the Schematic in KiCad
+![Schematic](screenshots/schematic.png)
+
+### 3. PCB Layout (2D)
+![2D PCB Routing](screenshots/pcb2d.png)
+
+### 4. PCB Layout (3d)
+![PCB 3D View](screenshots/pcb3d.png)
+
+## BOM
+
+| Reference | Qty | Value | Footprint |
+| :--- | :--- | :--- | :--- |
+| D1-D9 | 9 | D1-D9 | Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal |
+| D10-D18 | 9 | WS2812B | LED_SMD:LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm |
+| J1 | 1 | J1 | Connector:FanPinHeader_1x04_P2.54mm_Vertical |
+| SW1, SW2, SW4-SW9 | 8 | SW_Cherry_MX | Button_Switch_Keyboard:SW_Cherry_MX_1.00u_PCB |
+| SW_ENC? | 1 | SW_ENC | Rotary_Encoder:RotaryEncoder_Alps_EC11E-Switch_Vertical_H20mm |
+| U1 | 1 | U1 | footprints:XIAO-Generic-Hybrid-14P-2.54-21X17.8MM |
+
+
+
+
+## Also sorry about the low project wokatime, I couldnt make the kicad plugin work with kicad 10, so it didnt track my time doing the pcb design, but like a lot of pain went into cause kicad is kinda hard to deal with it tbh I hope it will meet all the criteria 
+## The firmware is really basic, but i will add more when i will get the pcb and assemble it.
