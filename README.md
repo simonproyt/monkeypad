@@ -1,8 +1,15 @@
 # Monkeypad 
 
-A custom 9-Key Underglow Macropad with a built in oled screen.
+A custom 9-key macropad with an OLED screen, rotary encoder, and underglow LEDs.
 
 ## Pictures
+
+### Images
+* [3D Case Render](screenshots/case.png)
+* [Schematic](screenshots/schematic.png)
+* [PCB Layout (2D)](screenshots/pcb2d.png)
+* [PCB 3D View](screenshots/pcb3d.png)
+* [OLED Display Output](screenshots/oled.png)
 
 ### 1. 3D Render of the case for the macropad, designed in openSCAD
 ![3D Case Render](screenshots/case.png)
@@ -15,6 +22,10 @@ A custom 9-Key Underglow Macropad with a built in oled screen.
 
 ### 4. PCB Layout (3d)
 ![PCB 3D View](screenshots/pcb3d.png)
+
+## Mockups of the oled screen ui
+Qemu supports rp2040 emulation but sadly it dosent support i2c devices so sadly i can only show mockups now
+![Oled ui mockup](screenshots/oled.png) 
 
 ## BOM
 

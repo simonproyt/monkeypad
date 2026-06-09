@@ -8,7 +8,6 @@ from kmk.keys import KC
 from kmk.scanners import DiodeOrientation
 from kmk.modules.encoder import EncoderHandler
 from kmk.extensions.peg_oled_display import Oled,OledDisplayMode,OledReactionType,OledData
-
 # Seeed Studio XIAO RP2040 Pins
 keyboard = KMKKeyboard()
 
@@ -49,5 +48,5 @@ keyboard.keymap = [
 # Encoder Map
 encoder_handler.map = [ ((KC.VOLD, KC.VOLU),) ]
 
-if __name__ == '__main__':
+if __name__ == '__main__':     
     keyboard.go()

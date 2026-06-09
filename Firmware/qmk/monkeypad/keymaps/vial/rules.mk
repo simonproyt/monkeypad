@@ -1,0 +1,3 @@
+VIAL_ENABLE = yes
+QMK_SETTINGS = yes
+RAW_ENABLE = yes
