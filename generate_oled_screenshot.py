@@ -1,24 +1,45 @@
 from PIL import Image, ImageDraw, ImageFont
+import os
 
-# Create a 128x32 image (typical QMK OLED size)
-img = Image.new('RGB', (128, 32), color = 'black')
-d = ImageDraw.Draw(img)
+os.makedirs('screenshots', exist_ok=True)
+font = ImageFont.load_default()
 
-# QMK default font is approximately 6x8 pixels
-# We'll simulate it with PIL's default font
-try:
-    # Try to load a nice pixel font if available, else default
-    font = ImageFont.load_default()
+def create_oled_image(filename, lines):
+    img = Image.new('RGB', (128, 32), color='black')
+    d = ImageDraw.Draw(img)
     
-    # Draw the lines
-    d.text((2, 0), "Monkeypad", fill=(255, 255, 255), font=font)
-    d.text((2, 12), "CPU: 12%  RAM: 45%", fill=(255, 255, 255), font=font)
-    d.text((2, 22), "Rick Astley - Never Gon", fill=(255, 255, 255), font=font)
-    
-    # Scale it up 4x using Nearest Neighbor to keep the crisp pixel art look
+    # Draw up to 4 lines (y = 0, 8, 16, 24)
+    for i, line in enumerate(lines):
+        y = i * 8
+        d.text((2, y), line, fill=(255, 255, 255), font=font)
+        
     scaled_img = img.resize((512, 128), Image.Resampling.NEAREST)
-    
-    scaled_img.save('screenshots/oled.png')
-    print("OLED screenshot generated at screenshots/oled.png")
+    scaled_img.save(f'screenshots/{filename}')
+    print(f"Generated screenshots/{filename}")
+
+try:
+    # 1. Main Stats Screen
+    create_oled_image('oled_stats.png', [
+        "Monkeypad - Live Stats",
+        "",
+        "CPU: 12%  RAM: 45%",
+        "Rick Astley - Never Gon"
+    ])
+
+    # 2. MonkeyOS Menu
+    create_oled_image('oled_menu.png', [
+        "--- MonkeyOS Menu ---",
+        "  View: PC Stats",
+        "> View: Bongo Cat",
+        "  Timeout: 60s (ON)"
+    ])
+
+    # 3. Bongo Cat App
+    create_oled_image('oled_bongo.png', [
+        "   /\_/\ ",
+        "  ( o.o )  Typing...",
+        "   > ^ <   \_"
+    ])
+
 except Exception as e:
-    print(f"Error generating image: {e}")
+    print(f"Error generating images: {e}")
