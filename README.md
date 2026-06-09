@@ -44,7 +44,8 @@ Qemu supports rp2040 emulation but sadly it dosent support i2c devices so sadly 
 ## Firmware features 
 - Typing reactive bongo cat animation 
 - PC now playing music and hw stats
- 
+- Volume control with visual feedback on the oled if its connected to the pc compenion app 
+
 
 
 

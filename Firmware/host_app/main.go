@@ -11,6 +11,7 @@ import (
 	"github.com/karalabe/hid"
 	"github.com/shirou/gopsutil/v3/cpu"
 	"github.com/shirou/gopsutil/v3/mem"
+	"github.com/itchyny/volume-go"
 )
 
 func getSongStr(conn *dbus.Conn) string {
@@ -93,20 +94,27 @@ func main() {
 			songStr = songStr + strings.Repeat(" ", 21-len(songStr))
 		}
 
+		// Get System Volume
+		vol, err := volume.GetVolume()
+		if err != nil {
+			vol = 0
+		}
+		pcVolume := uint8(vol)
+
 		// Prepare 32-byte packet
 		// [0] = 0x00 (Report ID for HID)
 		// [1] = 0x01 (Magic byte for our QMK code)
 		// [2] = CPU
 		// [3] = RAM
-		// [4..25] = Song String (22 bytes)
-		// QMK RawHID uses 32 byte packets. In `github.com/karalabe/hid`, we must send the Report ID as the first byte if using Windows/Mac, but on Linux we might just send the 32 bytes directly.
-		// `hid.Write` prepends the report ID 0 if not specified by the OS, so we'll construct a 33 byte array: [ReportID, Data0..31].
+		// [4..24] = Song String (21 bytes)
+		// [25] = System Volume (0-100)
 		data := make([]byte, 33)
 		data[0] = 0x00 // Report ID
 		data[1] = 0x01 // Magic byte 0x01
 		data[2] = cpuUsage
 		data[3] = ramUsage
 		copy(data[4:], []byte(songStr))
+		data[25] = pcVolume
 
 		_, err := keyboard.Write(data)
 		if err != nil {

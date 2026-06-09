@@ -60,10 +60,14 @@ uint8_t menu_selection = 0; // 0..2
 // Bongo Cat Typing Timer
 uint16_t bongo_timer = 0;
 
+// Volume Overlay Timer
+uint32_t volume_overlay_timer = 0;
+
 // PC Stats Data
 #if defined(RAW_ENABLE)
 uint8_t pc_cpu = 0;
 uint8_t pc_ram = 0;
+uint8_t pc_volume = 0;
 char pc_song[22] = "Waiting for host...";
 
 void raw_hid_receive(uint8_t *data, uint8_t length) {
@@ -75,6 +79,7 @@ void raw_hid_receive(uint8_t *data, uint8_t length) {
             if (data[i+3] == '\0') break;
         }
         pc_song[21] = '\0';
+        pc_volume = data[24];
     }
 }
 #endif
@@ -122,6 +127,7 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
 bool encoder_update_user(uint8_t index, bool clockwise) {
     bongo_timer = timer_read(); // Turning knob triggers typing animation
     my_oled_timer = timer_read32();
+    volume_overlay_timer = timer_read32();
     
     #if defined(OLED_ENABLE)
     oled_on();
@@ -159,6 +165,27 @@ bool oled_task_user(void) {
         }
     } else {
         oled_on();
+    }
+
+    // High Priority Volume Overlay
+    if (timer_elapsed32(volume_overlay_timer) < 2000) {
+        oled_write_ln_P(PSTR("    --- Volume ---"), false);
+        oled_write_ln_P(PSTR(""), false);
+        
+        // Draw progress bar
+        oled_write_P(PSTR(" ["), false);
+        uint8_t bars = (pc_volume + 5) / 10; // 0 to 10 bars
+        for (uint8_t i = 0; i < 10; i++) {
+            if (i < bars) oled_write_P(PSTR("|"), false);
+            else oled_write_P(PSTR(" "), false);
+        }
+        oled_write_P(PSTR("] "), false);
+        
+        char vol_str[8];
+        snprintf(vol_str, sizeof(vol_str), "%d%%", pc_volume);
+        oled_write_ln(vol_str, false);
+        
+        return false;
     }
 
     if (current_state == STATE_MENU) {
