@@ -1,5 +1,6 @@
 #include QMK_KEYBOARD_H
 #include <stdio.h>
+#include "bongo_arrays.h"
 
 // Custom keycodes
 enum custom_keycodes {
@@ -15,16 +16,49 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
     )
 };
 
+// MonkeyOS EEPROM Storage
+typedef union {
+    uint32_t raw;
+    struct {
+        uint8_t current_view : 8;
+        uint8_t timeout_idx : 8;
+    };
+} user_config_t;
+
+user_config_t user_config;
+uint32_t timeout_mapping[] = {0, 15000, 60000, 300000}; // 0=OFF, 15s, 60s, 5m
+
+void eeconfig_init_user(void) {
+    user_config.raw = 0;
+    user_config.current_view = 0;
+    user_config.timeout_idx = 2; // Default to 60s
+    eeconfig_update_user(user_config.raw);
+}
+
+uint32_t my_oled_timer = 0;
+
+void keyboard_post_init_user(void) {
+    user_config.raw = eeconfig_read_user();
+    
+    // Fallback if EEPROM is corrupted or uninitialized
+    if (user_config.timeout_idx > 3 || user_config.current_view > 1) {
+        eeconfig_init_user();
+    }
+    
+    my_oled_timer = timer_read32();
+}
+
 // MonkeyOS State Machine
 enum os_state {
     STATE_NORMAL,
     STATE_MENU
 };
 uint8_t current_state = STATE_NORMAL;
-uint8_t current_view = 0; // 0: PC Stats, 1: Bongo Cat
 uint8_t menu_selection = 0; // 0..2
 #define MENU_ITEMS 3
-uint16_t display_timeout = 0; // 0 = Always on, 60000 = 60s timeout.
+
+// Bongo Cat Typing Timer
+uint16_t bongo_timer = 0;
 
 // PC Stats Data
 #if defined(RAW_ENABLE)
@@ -33,12 +67,9 @@ uint8_t pc_ram = 0;
 char pc_song[22] = "Waiting for host...";
 
 void raw_hid_receive(uint8_t *data, uint8_t length) {
-    // We expect the first byte to be 0x01 for PC stats
     if (data[0] == 0x01) {
         pc_cpu = data[1];
         pc_ram = data[2];
-        
-        // Copy up to 21 bytes of the song string
         for(uint8_t i = 0; i < 21; i++) {
             pc_song[i] = data[i+3];
             if (data[i+3] == '\0') break;
@@ -48,9 +79,14 @@ void raw_hid_receive(uint8_t *data, uint8_t length) {
 }
 #endif
 
-// Intercept Keypresses for Menu System
+// Intercept Keypresses for Menu System & Animations
 bool process_record_user(uint16_t keycode, keyrecord_t *record) {
-    // Wake up OLED on any keypress
+    // Record physical tap for Bongo Cat and Timeout
+    if (record->event.pressed) {
+        bongo_timer = timer_read();
+        my_oled_timer = timer_read32();
+    }
+
     #if defined(OLED_ENABLE)
     oled_on();
     #endif
@@ -63,26 +99,20 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
                 } else if (current_state == STATE_MENU) {
                     // Apply selection
                     if (menu_selection == 0) {
-                        current_view = 0;
+                        user_config.current_view = 0;
+                        eeconfig_update_user(user_config.raw);
                     } else if (menu_selection == 1) {
-                        current_view = 1;
+                        user_config.current_view = 1;
+                        eeconfig_update_user(user_config.raw);
                     } else if (menu_selection == 2) {
-                        if (display_timeout == 0) {
-                            display_timeout = 60000;
-                            #if defined(OLED_ENABLE)
-                            oled_set_timeout(display_timeout);
-                            #endif
-                        } else {
-                            display_timeout = 0;
-                            #if defined(OLED_ENABLE)
-                            oled_set_timeout(display_timeout);
-                            #endif
-                        }
+                        // Cycle timeout: 0 -> 1 -> 2 -> 3 -> 0
+                        user_config.timeout_idx = (user_config.timeout_idx + 1) % 4;
+                        eeconfig_update_user(user_config.raw);
                     }
                     current_state = STATE_NORMAL; // Exit menu
                 }
             }
-            return false; // Intercept so it doesn't try to type
+            return false; // Intercept so it doesn't type
     }
     return true;
 }
@@ -90,6 +120,9 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
 // Encoder Action Override
 #if defined(ENCODER_ENABLE)
 bool encoder_update_user(uint8_t index, bool clockwise) {
+    bongo_timer = timer_read(); // Turning knob triggers typing animation
+    my_oled_timer = timer_read32();
+    
     #if defined(OLED_ENABLE)
     oled_on();
     #endif
@@ -116,6 +149,18 @@ bool encoder_update_user(uint8_t index, bool clockwise) {
 // OLED Rendering Loop
 #if defined(OLED_ENABLE)
 bool oled_task_user(void) {
+    // Custom OLED Timeout Logic
+    if (user_config.timeout_idx > 0) {
+        if (timer_elapsed32(my_oled_timer) > timeout_mapping[user_config.timeout_idx]) {
+            oled_off();
+            return false;
+        } else {
+            oled_on();
+        }
+    } else {
+        oled_on();
+    }
+
     if (current_state == STATE_MENU) {
         // Draw MonkeyOS Menu
         oled_write_ln_P(PSTR("--- MonkeyOS Menu ---"), false);
@@ -127,15 +172,17 @@ bool oled_task_user(void) {
         oled_write_ln_P(PSTR("View: Bongo Cat"), false);
         
         oled_write_P(menu_selection == 2 ? PSTR("> ") : PSTR("  "), false);
-        if (display_timeout > 0) {
-            oled_write_ln_P(PSTR("Timeout: 60s (ON)"), false);
-        } else {
-            oled_write_ln_P(PSTR("Timeout: OFF"), false);
-        }
+        
+        // Print current timeout setting
+        if (user_config.timeout_idx == 0) oled_write_ln_P(PSTR("Timeout: OFF"), false);
+        else if (user_config.timeout_idx == 1) oled_write_ln_P(PSTR("Timeout: 15s"), false);
+        else if (user_config.timeout_idx == 2) oled_write_ln_P(PSTR("Timeout: 60s"), false);
+        else if (user_config.timeout_idx == 3) oled_write_ln_P(PSTR("Timeout: 5m"), false);
+        
         return false;
     }
 
-    if (current_view == 0) {
+    if (user_config.current_view == 0) {
         // View 0: PC Stats & Song
         oled_write_ln_P(PSTR("Monkeypad - Live Stats"), false);
         
@@ -145,15 +192,15 @@ bool oled_task_user(void) {
         
         oled_write_ln(pc_song, false);
         
-    } else if (current_view == 1) {
-        // View 1: Animated Bongo Cat
-        oled_write_ln_P(PSTR("   /\\_/\\ "), false);
-        if (timer_read() % 1000 > 500) {
-            oled_write_ln_P(PSTR("  ( o.o )  Typing..."), false);
-            oled_write_ln_P(PSTR("   > ^ <   \\_\\_"), false);
+    } else if (user_config.current_view == 1) {
+        // View 1: Reactive Bongo Cat Pixel Art
+        oled_set_cursor(0, 0);
+        // If a key was pressed within the last 150ms, Bongo Cat slams his paws down!
+        if (timer_elapsed(bongo_timer) < 150) {
+            oled_write_raw_P(bongo_type, sizeof(bongo_type));
         } else {
-            oled_write_ln_P(PSTR("  ( -.- )  Typing..."), false);
-            oled_write_ln_P(PSTR("   > ^ <   _/_/"), false);
+            // Idle animation
+            oled_write_raw_P(bongo_idle, sizeof(bongo_idle));
         }
     }
     return false;

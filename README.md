@@ -27,7 +27,8 @@ A custom 9-key macropad with an OLED screen, rotary encoder, and underglow LEDs.
 Qemu supports rp2040 emulation but sadly it dosent support i2c devices so sadly i can only show mockups now
 * [OLED: PC Stats Screen](screenshots/oled_stats.png)
 * [OLED: MonkeyOS Menu](screenshots/oled_menu.png)
-* [OLED: Bongo Cat App](screenshots/oled_bongo.png)
+* [OLED: Bongo Cat (Idle)](screenshots/oled_bongo_idle.png)
+* [OLED: Bongo Cat (Typing)](screenshots/oled_bongo_type.png)
 
 ## BOM
 
@@ -40,8 +41,16 @@ Qemu supports rp2040 emulation but sadly it dosent support i2c devices so sadly 
 | SW_ENC? | 1 | SW_ENC | Rotary_Encoder:RotaryEncoder_Alps_EC11E-Switch_Vertical_H20mm |
 | U1 | 1 | U1 | footprints:XIAO-Generic-Hybrid-14P-2.54-21X17.8MM |
 
+## Firmware features 
+- Typing reactive bongo cat animation 
+- PC now playing music and hw stats
+ 
 
 
 
 ## Also sorry about the low project wokatime, I couldnt make the kicad plugin work with kicad 10, so it didnt track my time doing the pcb design, but like a lot of pain went into cause kicad is kinda hard to deal with it tbh I hope it will meet all the criteria 
 ## The firmware is really basic, but i will add more when i will get the pcb and assemble it.
+
+## Credits and acknowledgements
+
+* **Bongo Cat Pixel Art:** The raw hex arrays for the 128x32 OLED Bongo Cat animation were extracted from the amazing [Rwarcards762 / lily58_bongocat](https://github.com/Rwarcards762/lily58_bongocat) repository! Thanks for providing such a clean and universally loved implementation of the pixel art.
