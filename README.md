@@ -25,10 +25,10 @@ A custom 9-key macropad with an OLED screen, rotary encoder, and underglow LEDs.
 
 ## Mockups of the oled screen ui
 Qemu supports rp2040 emulation but sadly it dosent support i2c devices so sadly i can only show mockups now
-* [OLED: PC Stats Screen](screenshots/oled_stats.png)
-* [OLED: MonkeyOS Menu](screenshots/oled_menu.png)
-* [OLED: Bongo Cat (Idle)](screenshots/oled_bongo_idle.png)
-* [OLED: Bongo Cat (Typing)](screenshots/oled_bongo_type.png)
+* ![OLED: PC Stats Screen](screenshots/oled_stats.png)
+* ![OLED: MonkeyOS Menu](screenshots/oled_menu.png)
+* ![OLED: Bongo Cat (Idle)](screenshots/oled_bongo_idle.png)
+* ![OLED: Bongo Cat (Typing)](screenshots/oled_bongo_type.png)
 
 ## BOM
 
@@ -45,6 +45,11 @@ Qemu supports rp2040 emulation but sadly it dosent support i2c devices so sadly 
 - Typing reactive bongo cat animation 
 - PC now playing music and hw stats
 - Volume control with visual feedback on the oled if its connected to the pc compenion app 
+
+## Planned Features
+- **RGB Lighting Integration:** Control the WS2812B underglow modes directly from the MonkeyOS OLED menu!
+- **Playable OLED Games:** Adding simple mini-games like Dino Jump or Pong that you can play using the rotary encoder and keys.
+- **Macro Layer Switching:** Switch the functionality of the 9 keys on-the-fly directly from the OLED screen.
 
 
 
